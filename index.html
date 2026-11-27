@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vincent Oliver</title>
+<meta name="description" content="Vincent Oliver builds self-hosted tools for people who run networks and Windows domains: Kira, Merkit and alliz.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#dec9e9">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vincent Oliver">
+<meta property="og:description" content="Self-hosted tools for people who run networks and Windows domains.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236247aa'/%3E%3Cpath d='M8 9l8 15 8-15' fill='none' stroke='%23dec9e9' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script>
+/* Runs before first paint: restore the saved theme and decide whether the hero plays its intro. */
+(function () {
+  var root = document.documentElement;
+  try {
+    var saved = localStorage.getItem('theme');
+    if (saved === 'dark' || saved === 'light') root.setAttribute('data-theme', saved);
+  } catch (e) {}
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    root.classList.add('can-anim');
+    /* Safety net: if the page script never starts, show everything. */
+    setTimeout(function () {
+      if (!window.__termStarted) root.classList.remove('can-anim');
+    }, 3000);
+  }
+})();
+</script>
+
+<style>
+/* ------------------------------------------------------------------
+   Colours
+   The ten --p* values are the lavender palette you picked.
+   --bg, --text and the dark-mode tones are shades derived from it,
+   so body text stays readable (ink on paper is 13.6:1).
+------------------------------------------------------------------- */
+:root {
+  --p1: #dec9e9; --p2: #dac3e8; --p3: #d2b7e5; --p4: #c19ee0; --p5: #b185db;
+  --p6: #a06cd5; --p7: #9163cb; --p8: #815ac0; --p9: #7251b5; --p10: #6247aa;
+
+  color-scheme: light;
+  --bg: #f6f0fb;
+  --band: var(--p1);
+  --text: #2a1d4d;
+  --muted: var(--p10);
+  --link: var(--p10);
+  --line: var(--p3);
+  --node: var(--p6);
+  --btn-bg: var(--p10);
+  --btn-fg: #ffffff;
+  --btn-hover: var(--p9);
+  --focus: #2a1d4d;
+
+  --term-bg: #2a1d4d;
+  --term-text: var(--p1);
+  --term-key: var(--p4);
+  --term-dim: var(--p5);
+  --term-line: var(--p10);
+  --hl-bg: var(--p9);
+  --hl-fg: #ffffff;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1b1230;
+  --band: #2a1b4f;
+  --text: #eee3f7;
+  --muted: var(--p4);
+  --link: var(--p4);
+  --line: var(--p10);
+  --node: var(--p7);
+  --btn-bg: var(--p4);
+  --btn-fg: #1b1230;
+  --btn-hover: var(--p5);
+  --focus: var(--p1);
+  --term-bg: #120a22;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1b1230;
+    --band: #2a1b4f;
+    --text: #eee3f7;
+    --muted: var(--p4);
+    --link: var(--p4);
+    --line: var(--p10);
+    --node: var(--p7);
+    --btn-bg: var(--p4);
+    --btn-fg: #1b1230;
+    --btn-hover: var(--p5);
+    --focus: var(--p1);
+    --term-bg: #120a22;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Base
+------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1.0625rem/1.6 "Familjen Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 700; }
+p { margin: 0 0 1rem; max-width: 62ch; }
+
+a { color: var(--link); text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.wrap { width: min(100% - 2rem, 70rem); margin-inline: auto; }
+
+.skip {
+  position: absolute; left: 1rem; top: -4rem; z-index: 10;
+  background: var(--btn-bg); color: var(--btn-fg);
+  padding: 0.6rem 1rem; border-radius: 0.5rem; font-weight: 600;
+}
+.skip:focus { top: 1rem; }
+
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.band { background: var(--band); }
+
+/* ------------------------------------------------------------------
+   Header
+------------------------------------------------------------------- */
+.top {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 0.75rem 1.5rem;
+  padding-block: 1.1rem;
+}
+.wordmark {
+  font: 600 1rem/1 "Spline Sans Mono", ui-monospace, monospace;
+  color: var(--text); text-decoration: none;
+}
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+.nav a { color: var(--text); font-weight: 500; }
+
+.theme {
+  font: inherit; font-size: 0.9rem; font-weight: 500;
+  color: var(--text); background: transparent;
+  border: 1.5px solid var(--text); border-radius: 999px;
+  padding: 0.3rem 0.9rem; cursor: pointer;
+}
+.theme:hover { background: var(--text); color: var(--bg); }
+
+/* ------------------------------------------------------------------
+   Hero
+------------------------------------------------------------------- */
+.hero { display: grid; gap: 2.5rem; padding-block: 2rem 4.5rem; }
+
+@media (min-width: 60rem) {
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); align-items: center; gap: 3rem; }
+}
+
+.hero h1 {
+  font-size: clamp(3.1rem, 9vw, 6rem);
+  line-height: 0.95; letter-spacing: -0.035em;
+  margin-bottom: 1.5rem;
+}
+.lead { font-size: 1.25rem; line-height: 1.5; max-width: 33rem; margin-bottom: 1.75rem; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+.btn {
+  display: inline-block; font: inherit; font-weight: 600; cursor: pointer;
+  padding: 0.7rem 1.25rem; border-radius: 0.6rem; text-decoration: none;
+  background: var(--btn-bg); color: var(--btn-fg); border: 2px solid var(--btn-bg);
+}
+.btn:hover { background: var(--btn-hover); border-color: var(--btn-hover); }
+.btn.alt { background: transparent; color: var(--text); border-color: var(--text); }
+.btn.alt:hover { background: var(--text); color: var(--bg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .theme, .parsed button { transition: background-color 0.15s, color 0.15s, border-color 0.15s; }
+}
+
+/* ------------------------------------------------------------------
+   Hero terminal: one synthetic Sophos log line, parsed
+------------------------------------------------------------------- */
+.term {
+  background: var(--term-bg); color: var(--term-text);
+  border-radius: 1.25rem; overflow: hidden;
+  font: 400 0.84rem/1.7 "Spline Sans Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+.term :focus-visible { outline-color: var(--p1); }
+
+.term-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.7rem 1rem; border-bottom: 1px solid var(--term-line);
+}
+.term-title { color: var(--term-key); font-weight: 500; }
+.term-replay {
+  font: inherit; font-size: 0.78rem; color: var(--term-text); background: none;
+  border: 1px solid var(--p7); border-radius: 999px; padding: 0.15rem 0.8rem; cursor: pointer;
+}
+.term-replay:hover { background: var(--p10); color: #ffffff; }
+
+.term-raw {
+  margin: 0; padding: 1rem 1rem 1.1rem;
+  white-space: pre-wrap; overflow-wrap: anywhere; font: inherit;
+}
+.kv { border-radius: 0.3rem; padding: 0 0.15rem; margin: 0 -0.15rem; }
+.k { color: var(--term-key); }
+.eq { color: var(--term-dim); }
+.v { color: var(--term-text); }
+
+.parsed {
+  list-style: none; margin: 0; padding: 0.5rem 0.5rem 0.75rem;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.1rem 0.5rem;
+  border-top: 1px solid var(--term-line);
+}
+.parsed button {
+  display: flex; justify-content: space-between; gap: 0.75rem; width: 100%;
+  font: inherit; color: inherit; background: none; border: 0; text-align: left;
+  padding: 0.3rem 0.5rem; border-radius: 0.4rem; cursor: pointer;
+}
+.pk { color: var(--term-key); }
+.pv { color: var(--term-text); text-align: right; }
+
+.hl { background: var(--hl-bg); color: var(--hl-fg); }
+.hl .k, .hl .eq, .hl .v, .hl .pk, .hl .pv { color: var(--hl-fg); }
+
+.term-note {
+  margin: 0; max-width: none; padding: 0.9rem 1rem 1.1rem;
+  border-top: 1px solid var(--term-line); color: var(--p4);
+  font: 400 0.9rem/1.5 "Familjen Grotesk", system-ui, sans-serif;
+}
+
+/* Intro: tokens and parsed rows appear one by one. */
+.can-anim .term [data-i]:not(.on) { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .term-replay { display: none; }
+}
+
+/* ------------------------------------------------------------------
+   Sections
+------------------------------------------------------------------- */
+.section { padding-block: 4.5rem; }
+
+h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); line-height: 1.05; letter-spacing: -0.02em; }
+
+.build { display: grid; gap: 1.5rem; }
+@media (min-width: 60rem) {
+  .build { grid-template-columns: 1fr 1.5fr; gap: 3rem; }
+}
+
+.stack { margin: 2rem 0 0; display: grid; gap: 0; max-width: 40rem; }
+.stack div {
+  display: grid; gap: 0.1rem 1.5rem; padding-block: 0.8rem; border-top: 1px solid var(--line);
+}
+.stack div:last-child { border-bottom: 1px solid var(--line); }
+@media (min-width: 40rem) {
+  .stack div { grid-template-columns: 8.5rem 1fr; }
+}
+.stack dt { font-weight: 600; }
+.stack dd { margin: 0; }
+
+.projects-head { margin-bottom: 2rem; }
+.projects { border-top: 1px solid var(--line); }
+
+.project {
+  display: grid; gap: 1rem; padding-block: 2.5rem; border-bottom: 1px solid var(--line);
+}
+@media (min-width: 48rem) {
+  .project { grid-template-columns: 11rem minmax(0, 1fr); gap: 2rem; }
+}
+
+.path { margin: 0; font: 600 1rem/1.3 "Spline Sans Mono", ui-monospace, monospace; }
+.status { display: block; margin-top: 0.25rem; color: var(--muted); font: 400 0.95rem/1.4 "Familjen Grotesk", system-ui, sans-serif; }
+
+.project h3 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.015em; margin-bottom: 0.6rem; }
+.project.flagship h3 { font-size: 2.3rem; }
+
+.facts { margin: 1rem 0; padding-left: 1.1rem; max-width: 62ch; }
+.facts li { margin-bottom: 0.4rem; }
+
+.tech { margin: 1rem 0; color: var(--muted); font: 500 0.85rem/1.5 "Spline Sans Mono", ui-monospace, monospace; }
+
+.links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0; }
+.links a { font-weight: 600; }
+
+/* Kira: how a log line travels */
+.flow { list-style: none; margin: 1.75rem 0; padding: 0; display: grid; gap: 1.1rem; }
+.flow li {
+  position: relative; background: var(--bg);
+  border: 2px solid var(--node); border-radius: 0.8rem; padding: 0.55rem 0.8rem;
+}
+.flow b { display: block; font-weight: 600; line-height: 1.3; }
+.flow span { display: block; color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
+.flow li:not(:last-child)::after {
+  content: ""; position: absolute; left: 1.4rem; top: 100%; height: 1.1rem;
+  border-left: 2px solid var(--node);
+}
+@media (min-width: 56rem) {
+  .flow { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1.5rem; }
+  .flow li:not(:last-child)::after {
+    left: 100%; top: 50%; width: 1.5rem; height: 0;
+    border-left: 0; border-top: 2px solid var(--node);
+  }
+}
+
+.also { margin: 2rem 0 0; }
+
+/* ------------------------------------------------------------------
+   Contact and footer
+------------------------------------------------------------------- */
+.contact { padding-block: 4.5rem 3rem; }
+.contact h2 { margin-bottom: 1rem; }
+.footer { padding-block: 1.5rem 2.5rem; font-size: 0.95rem; }
+.footer p { margin: 0; max-width: none; }
+.footer a { color: var(--text); }
+</style>
+</head>
+
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<div class="band">
+  <div class="wrap">
+    <header class="top">
+      <a class="wordmark" href="#">vinc3nt0liv3r</a>
+      <nav class="nav" aria-label="Main">
+        <a href="#projects">Projects</a>
+        <a href="#contact">Contact</a>
+        <button class="theme" id="theme" type="button">Switch to dark</button>
+      </nav>
+    </header>
+
+    <section class="hero" aria-labelledby="hello">
+      <div>
+        <h1 id="hello">Hey! I'm Vincent.</h1>
+        <p class="lead">I build self-hosted tools for people who run networks and Windows domains. Right now that means a firewall log reporter, an Active Directory permissions reviewer, and a document viewer I just started.</p>
+        <div class="actions">
+          <a class="btn" href="#projects">See my projects</a>
+          <a class="btn alt" href="https://github.com/vinc3nt0liv3r">GitHub profile</a>
+        </div>
+      </div>
+
+      <figure class="term" style="margin:0">
+        <div class="term-bar">
+          <span class="term-title">sfos-ingest, demo line</span>
+          <button class="term-replay" id="replay" type="button">Replay</button>
+        </div>
+        <pre class="term-raw"><span class="kv" data-i="0" data-k="device_name"><span class="k">device_name</span><span class="eq">=</span><span class="v">"DEMO-XGS2100"</span></span> <span class="kv" data-i="1" data-k="log_type"><span class="k">log_type</span><span class="eq">=</span><span class="v">"Firewall"</span></span> <span class="kv" data-i="2" data-k="con_event"><span class="k">con_event</span><span class="eq">=</span><span class="v">"Stop"</span></span> <span class="kv" data-i="3" data-k="user_name"><span class="k">user_name</span><span class="eq">=</span><span class="v">"demo.user"</span></span> <span class="kv" data-i="4" data-k="src_ip"><span class="k">src_ip</span><span class="eq">=</span><span class="v">10.0.0.12</span></span> <span class="kv" data-i="5" data-k="dst_ip"><span class="k">dst_ip</span><span class="eq">=</span><span class="v">203.0.113.7</span></span> <span class="kv" data-i="6" data-k="app_category"><span class="k">app_category</span><span class="eq">=</span><span class="v">"Streaming Media"</span></span> <span class="kv" data-i="7" data-k="bytes_sent"><span class="k">bytes_sent</span><span class="eq">=</span><span class="v">1840</span></span> <span class="kv" data-i="8" data-k="bytes_received"><span class="k">bytes_received</span><span class="eq">=</span><span class="v">52210</span></span></pre>
+        <ul class="parsed" aria-label="Parsed fields. Select one to highlight it in the log line.">
+          <li data-i="0"><button type="button" data-k="device_name" aria-pressed="false"><span class="pk">device</span><span class="pv">DEMO-XGS2100</span></button></li>
+          <li data-i="1"><button type="button" data-k="log_type" aria-pressed="false"><span class="pk">log</span><span class="pv">Firewall</span></button></li>
+          <li data-i="2"><button type="button" data-k="con_event" aria-pressed="false"><span class="pk">connection</span><span class="pv">Stop</span></button></li>
+          <li data-i="3"><button type="button" data-k="user_name" aria-pressed="false"><span class="pk">user</span><span class="pv">demo.user</span></button></li>
+          <li data-i="4"><button type="button" data-k="src_ip" aria-pressed="false"><span class="pk">from</span><span class="pv">10.0.0.12</span></button></li>
+          <li data-i="5"><button type="button" data-k="dst_ip" aria-pressed="false"><span class="pk">to</span><span class="pv">203.0.113.7</span></button></li>
+          <li data-i="6"><button type="button" data-k="app_category" aria-pressed="false"><span class="pk">category</span><span class="pv">Streaming Media</span></button></li>
+          <li data-i="7"><button type="button" data-k="bytes_sent" aria-pressed="false"><span class="pk">sent</span><span class="pv">1.8 KB</span></button></li>
+          <li data-i="8"><button type="button" data-k="bytes_received" aria-pressed="false"><span class="pk">received</span><span class="pv">52.2 KB</span></button></li>
+        </ul>
+        <figcaption class="term-note">Made-up sample line. The firewall writes every connection twice, once at Start and once at Stop, and Kira counts it once.</figcaption>
+      </figure>
+    </section>
+  </div>
+</div>
+
+<main id="content">
+  <section class="section wrap" aria-labelledby="build-title">
+    <div class="build">
+      <h2 id="build-title">What I build</h2>
+      <div>
+        <p>My projects so far are tools for network and Windows admins: reading Sophos firewall logs, and checking who can do what in an Active Directory OU.</p>
+        <p>They run on your own hardware. Kira, for example, keeps log data on your server, with no SaaS and no cloud dependency.</p>
+        <p>I write them in Rust and C#, and add React when a tool needs a dashboard.</p>
+        <dl class="stack">
+          <div><dt>Servers</dt><dd>Rust (Axum), Postgres</dd></div>
+          <div><dt>Dashboards</dt><dd>React 19, TypeScript, Tailwind CSS, Recharts</dd></div>
+          <div><dt>Desktop apps</dt><dd>C# on .NET 8 with XAML, Rust with GTK4</dd></div>
+          <div><dt>Shipping</dt><dd>Docker Compose, GitHub Actions</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="projects" aria-labelledby="projects-title" style="scroll-margin-top:1rem">
+    <h2 class="projects-head" id="projects-title">Projects</h2>
+    <div class="projects">
+
+      <article class="project flagship">
+        <div>
+          <p class="path">~/kira</p>
+          <span class="status">Version 1 works</span>
+        </div>
+        <div>
+          <h3>Kira, the Sophos reporter</h3>
+          <p>Live reporting for Sophos Firewall that you host yourself. A Rust collector takes in the syslog stream, Postgres stores it, and a React dashboard shows who is using the network, what gets blocked and how much data moves.</p>
+
+          <ol class="flow" aria-label="How a log line travels through Kira">
+            <li><b>Sophos Firewall</b><span>syslog over UDP or TCP, port 5514</span></li>
+            <li><b>sfos-ingest</b><span>parses and batches the lines</span></li>
+            <li><b>Postgres</b><span>hourly partitions and rollups</span></li>
+            <li><b>sfos-api</b><span>Axum, aggregates on demand</span></li>
+            <li><b>Browser</b><span>React dashboard</span></li>
+          </ol>
+
+          <ul class="facts">
+            <li>Understands firewall, web filtering, IPS, anti-virus, ATP, authentication, VPN and system logs.</li>
+            <li>Counts each connection once, even though the firewall logs it twice.</li>
+            <li>Keeps raw logs for 6 hours by default and compact rollups for much longer.</li>
+            <li>Every row carries a tenant, so one install can show a separate dashboard per site.</li>
+          </ul>
+          <p class="tech">Rust, Axum, Postgres, React 19, Tailwind CSS, Recharts, Docker Compose</p>
+          <p class="links"><a href="https://github.com/vinc3nt0liv3r/kira">Kira on GitHub</a></p>
+        </div>
+      </article>
+
+      <article class="project">
+        <div>
+          <p class="path">~/merkit</p>
+          <span class="status">Work in progress</span>
+        </div>
+        <div>
+          <h3>Merkit</h3>
+          <p>A native Windows tool for reviewing Active Directory delegation, the permissions set on OUs, in the style of the RSAT tools.</p>
+          <ul class="facts">
+            <li>The core library handles SDDL, lints ACLs and applies delegation templates.</li>
+            <li>A backup vault, an audit log and safe-apply with rollback sit around every change.</li>
+            <li>A test workflow starts a temporary Windows machine with a throw-away AD LDS directory, and you connect to it over Tailscale.</li>
+          </ul>
+          <p class="tech">C#, .NET 8, XAML, PowerShell</p>
+          <p class="links"><a href="https://github.com/vinc3nt0liv3r/merkit">Merkit on GitHub</a></p>
+        </div>
+      </article>
+
+      <article class="project">
+        <div>
+          <p class="path">~/alliz</p>
+          <span class="status">Just started</span>
+        </div>
+        <div>
+          <h3>alliz</h3>
+          <p>A document viewer written in Rust with GTK4. It is brand new, so today it opens an empty window and waits for documents.</p>
+          <p class="tech">Rust, GTK4, Cairo, Pango</p>
+          <p class="links"><a href="https://github.com/vinc3nt0liv3r/alliz">alliz on GitHub</a></p>
+        </div>
+      </article>
+    </div>
+
+    <p class="also">I also keep forks of <a href="https://github.com/vinc3nt0liv3r/openbao">OpenBao</a> and <a href="https://github.com/vinc3nt0liv3r/auto-subtitle">auto-subtitle</a> on GitHub.</p>
+  </section>
+</main>
+
+<div class="band" style="margin-top:4.5rem">
+  <div class="wrap">
+    <section class="contact" id="contact" aria-labelledby="contact-title" style="scroll-margin-top:1rem">
+      <h2 id="contact-title">Say hi</h2>
+      <p>GitHub is where my work lives. Open an issue on a project if you find a bug or have an idea, or have a look at my other repositories.</p>
+      <ul style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0.75rem">
+        <li><a class="btn" href="https://github.com/vinc3nt0liv3r">github.com/vinc3nt0liv3r</a></li>
+        <!--
+          To add click-to-copy contact details, uncomment a line and put in your own value:
+          <li><button class="btn alt" type="button" data-copy="you@example.com">Copy email</button></li>
+          <li><button class="btn alt" type="button" data-copy="your-discord-name">Copy Discord name</button></li>
+        -->
+      </ul>
+      <span class="sr" id="status" role="status"></span>
+    </section>
+
+    <footer class="footer">
+      <p>Built by hand with HTML, CSS and a little JavaScript, for GitHub Pages. Colours are a lavender palette from <a href="https://coolors.co/palette/dec9e9-dac3e8-d2b7e5-c19ee0-b185db-a06cd5-9163cb-815ac0-7251b5-6247aa">Coolors</a>.</p>
+    </footer>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+
+  /* Theme toggle: follows the system until you pick one, then remembers it. */
+  var themeBtn = document.getElementById('theme');
+  var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+  function currentTheme() {
+    return root.getAttribute('data-theme') || (systemDark.matches ? 'dark' : 'light');
+  }
+  function labelTheme() {
+    themeBtn.textContent = currentTheme() === 'dark' ? 'Switch to light' : 'Switch to dark';
+  }
+  themeBtn.addEventListener('click', function () {
+    var next = currentTheme() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+    labelTheme();
+  });
+  if (systemDark.addEventListener) systemDark.addEventListener('change', labelTheme);
+  labelTheme();
+
+  /* Hero terminal */
+  var term = document.querySelector('.term');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var COUNT = 9;
+  var timers = [];
+  var hover = null, pinned = null;
+
+  function paint() {
+    var key = hover || pinned;
+    var lit = term.querySelectorAll('.hl');
+    for (var i = 0; i < lit.length; i++) lit[i].classList.remove('hl');
+    if (!key) return;
+    var hits = term.querySelectorAll('[data-k="' + key + '"]');
+    for (var j = 0; j < hits.length; j++) hits[j].classList.add('hl');
+  }
+
+  term.addEventListener('mouseover', function (e) {
+    var t = e.target.closest('[data-k]');
+    hover = t ? t.getAttribute('data-k') : null;
+    paint();
+  });
+  term.addEventListener('mouseleave', function () { hover = null; paint(); });
+  term.addEventListener('focusin', function (e) {
+    var t = e.target.closest('[data-k]');
+    hover = t ? t.getAttribute('data-k') : null;
+    paint();
+  });
+  term.addEventListener('focusout', function () { hover = null; paint(); });
+  term.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-k]');
+    if (!b) return;
+    var key = b.getAttribute('data-k');
+    pinned = pinned === key ? null : key;
+    var all = term.querySelectorAll('button[data-k]');
+    for (var i = 0; i < all.length; i++) {
+      all[i].setAttribute('aria-pressed', String(all[i].getAttribute('data-k') === pinned));
+    }
+    paint();
+  });
+
+  function reveal(i) {
+    var els = term.querySelectorAll('[data-i="' + i + '"]');
+    for (var k = 0; k < els.length; k++) els[k].classList.add('on');
+  }
+
+  function play() {
+    window.__termStarted = true;
+    for (var t = 0; t < timers.length; t++) clearTimeout(timers[t]);
+    timers = [];
+    var all = term.querySelectorAll('[data-i]');
+    for (var a = 0; a < all.length; a++) all[a].classList.remove('on');
+    if (reduce.matches) { root.classList.remove('can-anim'); return; }
+    root.classList.add('can-anim');
+    for (var i = 0; i < COUNT; i++) {
+      (function (n) { timers.push(setTimeout(function () { reveal(n); }, 400 + n * 170)); })(i);
+    }
+  }
+
+  document.getElementById('replay').addEventListener('click', play);
+  play();
+
+  /* Click-to-copy buttons (see the comment in the contact section). */
+  var statusEl = document.getElementById('status');
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta); resolve();
+    });
+  }
+  var copyBtns = document.querySelectorAll('[data-copy]');
+  for (var c = 0; c < copyBtns.length; c++) {
+    (function (btn) {
+      btn.addEventListener('click', function () {
+        var original = btn.textContent;
+        copyText(btn.getAttribute('data-copy')).then(function () {
+          btn.textContent = 'Copied';
+          statusEl.textContent = 'Copied to clipboard';
+          setTimeout(function () { btn.textContent = original; statusEl.textContent = ''; }, 1600);
+        });
+      });
+    })(copyBtns[c]);
+  }
+})();
+</script>
+</body>
+</html>
